@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Precios en vivo: oro, plata y Bitcoin (EUR)</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f4f4f6; margin: 0; padding: 20px; color: #222; }
+  h1 { font-size: 1.5rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 900px; }
+  .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
+  .price { font-size: 1.8rem; font-weight: bold; margin: 8px 0; }
+  .small { font-size: .85rem; color: #666; }
+  button { background: #fb542b; color: #fff; border: 0; padding: 10px 18px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<h1>Precios en vivo (EUR)</h1>
+<p><button id="refresh">Actualizar</button> <span id="status" class="small"></span></p>
+
+<div class="grid">
+  <div class="card"><h2>Oro (XAU)</h2><div class="price" id="XAU">—</div><div class="small">por onza troy</div></div>
+  <div class="card"><h2>Plata (XAG)</h2><div class="price" id="XAG">—</div><div class="small">por onza troy</div></div>
+  <div class="card"><h2>Bitcoin (BTC)</h2><div class="price" id="BTC">—</div><div class="small">por BTC</div></div>
+</div>
+
+<p class="small">Fuente: gold-api.com. Datos orientativos, no constituyen asesoramiento financiero.</p>
+
+<script>
+  const API = "https://api.gold-api.com/price/";
+  const COOLDOWN_MS = 5000; // evita peticiones repetidas por segundo
+  const btn = document.getElementById("refresh");
+  const statusEl = document.getElementById("status");
+  const fmt = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+
+  async function getPrice(symbol) {
+    const res = await fetch(`${API}${symbol}/EUR`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`${symbol}: HTTP ${res.status}`);
+    const data = await res.json();
+    return data.price;
+  }
+
+  async function refresh() {
+    btn.disabled = true;
+    statusEl.textContent = "Actualizando...";
+    try {
+      const symbols = ["XAU", "XAG", "BTC"];
+      const results = await Promise.all(symbols.map(getPrice));
+      symbols.forEach((s, i) => {
+        document.getElementById(s).textContent = fmt.format(results[i]);
+      });
+      statusEl.textContent = "Actualizado: " + new Date().toLocaleTimeString("es-ES");
+    } catch (e) {
+      statusEl.textContent = "Error al obtener datos: " + e.message;
+    } finally {
+      setTimeout(() => { btn.disabled = false; }, COOLDOWN_MS);
+    }
+  }
+
+  btn.addEventListener("click", refresh);
+  refresh();
+</script>
+</body>
+</html>
